@@ -193,7 +193,11 @@ Commands:
   version                  show version information
 
 Project resolution:
-  --project NAME  >  $A2A_PROJECT  >  basename($PWD)`)
+  --project NAME  >  $A2A_PROJECT  >  basename($PWD)
+
+Message ordering:
+  recv delivers unread messages by priority (1=URGENT first), then insertion id (FIFO)
+  thread lists messages by insertion id (oldest first)`)
 }
 
 func resolveProject() string {
