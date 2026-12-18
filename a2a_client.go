@@ -369,7 +369,7 @@ func (c *Client) Peek(limit int) ([]Message, error) {
 	db.Exec("DELETE FROM messages WHERE ttl_seconds IS NOT NULL AND created_at + ttl_seconds < ?", nowSec())
 
 	rows, err := db.Query(
-		"SELECT id, sender, recipient, body, thread_id, priority, requires_ack, created_at FROM messages ORDER BY created_at DESC, id DESC LIMIT ?",
+		"SELECT id, sender, recipient, body, thread_id, priority, requires_ack, created_at FROM messages ORDER BY id DESC LIMIT ?",
 		limit,
 	)
 	if err != nil {

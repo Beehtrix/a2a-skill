@@ -741,6 +741,29 @@ class TestA2AClient(unittest.TestCase):
             ["first-inserted", "second-inserted"],
         )
 
+    def test_peek_orders_by_id_not_timestamp(self):
+        """peek() returns recent messages oldest first by insertion id."""
+        alice = A2AClient(self.project, "alice")
+        conn = make_connection(self.project_dir / "database.db")
+        conn.execute(
+            "INSERT INTO messages(sender, recipient, body, created_at) VALUES (?,?,?,?)",
+            ("alice", "bob", "peek-first", 200.0),
+        )
+        conn.execute(
+            "INSERT INTO messages(sender, recipient, body, created_at) VALUES (?,?,?,?)",
+            ("alice", "bob", "peek-second", 100.0),
+        )
+        conn.commit()
+        conn.close()
+        self.assertEqual(
+            [m["body"] for m in alice.peek(limit=10)],
+            ["peek-first", "peek-second"],
+        )
+        self.assertEqual(
+            [m["body"] for m in alice.peek(limit=1)],
+            ["peek-second"],
+        )
+
     def test_send_empty_body_rejected(self):
         """send() with empty body raises ValueError."""
         alice = A2AClient(self.project, "alice")

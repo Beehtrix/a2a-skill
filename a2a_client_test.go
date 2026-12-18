@@ -248,6 +248,47 @@ func TestPeek(t *testing.T) {
 	}
 }
 
+func TestPeekOrdersByIDNotTimestamp(t *testing.T) {
+	c, cleanup := setupTestProject(t)
+	defer cleanup()
+
+	c.AgentID = "alice"
+	c.Register("planner", "", "", nil, false)
+
+	db, err := c.connect()
+	if err != nil {
+		t.Fatalf("connect: %v", err)
+	}
+	if _, err := db.Exec(
+		"INSERT INTO messages(sender, recipient, body, priority, created_at) VALUES (?,?,?,?,?)",
+		"alice", "bob", "peek-first", 3, 200.0,
+	); err != nil {
+		t.Fatalf("insert first: %v", err)
+	}
+	if _, err := db.Exec(
+		"INSERT INTO messages(sender, recipient, body, priority, created_at) VALUES (?,?,?,?,?)",
+		"alice", "bob", "peek-second", 3, 100.0,
+	); err != nil {
+		t.Fatalf("insert second: %v", err)
+	}
+	db.Close()
+
+	msgs, err := c.Peek(10)
+	if err != nil {
+		t.Fatalf("Peek: %v", err)
+	}
+	if len(msgs) != 2 || msgs[0].Body != "peek-first" || msgs[1].Body != "peek-second" {
+		t.Fatalf("expected insertion id order [peek-first peek-second], got %v", msgs)
+	}
+	limited, err := c.Peek(1)
+	if err != nil {
+		t.Fatalf("Peek(1): %v", err)
+	}
+	if len(limited) != 1 || limited[0].Body != "peek-second" {
+		t.Fatalf("expected most recently inserted message [peek-second], got %v", limited)
+	}
+}
+
 func TestSearch(t *testing.T) {
 	c, cleanup := setupTestProject(t)
 	defer cleanup()

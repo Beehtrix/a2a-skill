@@ -612,7 +612,7 @@ def cmd_peek(args) -> None:
         limit = 1000
     rows = conn.execute(
         f"SELECT {MSG_COLS} FROM messages "
-        "ORDER BY created_at DESC, id DESC LIMIT ?",
+        "ORDER BY id DESC LIMIT ?",
         (limit,),
     ).fetchall()
     conn.close()

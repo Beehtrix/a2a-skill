@@ -416,7 +416,7 @@ impl Client {
 
         let mut stmt = conn.prepare(
             "SELECT id, sender, recipient, body, thread_id, priority, requires_ack, created_at FROM messages \
-             ORDER BY created_at DESC, id DESC LIMIT ?1",
+             ORDER BY id DESC LIMIT ?1",
         )?;
 
         let messages = stmt
@@ -1416,6 +1416,31 @@ mod tests {
         assert_eq!(msgs.len(), 2);
         assert_eq!(msgs[0].body, "thread-first");
         assert_eq!(msgs[1].body, "thread-second");
+        let _ = client.clear();
+    }
+
+    #[test]
+    fn test_peek_orders_by_id_not_timestamp() {
+        let client = Client::new("test_rust_peek_id_order", "alice").unwrap();
+        let _ = client.clear();
+        client.init_project().unwrap();
+        let conn = client.connect().unwrap();
+        conn.execute(
+            "INSERT INTO messages(sender, recipient, body, priority, created_at) VALUES (?1, ?2, ?3, ?4, ?5)",
+            params!["alice", "bob", "peek-first", 3, 200.0_f64],
+        ).unwrap();
+        conn.execute(
+            "INSERT INTO messages(sender, recipient, body, priority, created_at) VALUES (?1, ?2, ?3, ?4, ?5)",
+            params!["alice", "bob", "peek-second", 3, 100.0_f64],
+        ).unwrap();
+        drop(conn);
+        let msgs = client.peek(10).unwrap();
+        assert_eq!(msgs.len(), 2);
+        assert_eq!(msgs[0].body, "peek-first");
+        assert_eq!(msgs[1].body, "peek-second");
+        let limited = client.peek(1).unwrap();
+        assert_eq!(limited.len(), 1);
+        assert_eq!(limited[0].body, "peek-second");
         let _ = client.clear();
     }
 

@@ -1376,6 +1376,40 @@ class TestEdgeCases(unittest.TestCase):
             "thread view must be ordered by insertion id, not created_at",
         )
 
+    def test_cmd_peek_orders_by_id_not_timestamp(self):
+        """Peek is ordered by insertion id, even when created_at is out of order."""
+        conn = a2a.connect(self.project)
+        conn.execute(
+            "INSERT INTO messages(sender, recipient, body, created_at) VALUES (?,?,?,?)",
+            ("alice", "bob", "peek-first", 200.0),
+        )
+        conn.execute(
+            "INSERT INTO messages(sender, recipient, body, created_at) VALUES (?,?,?,?)",
+            ("alice", "bob", "peek-second", 100.0),
+        )
+        conn.commit()
+        conn.close()
+
+        import io, sys
+        old_stdout = sys.stdout
+        try:
+            sys.stdout = io.StringIO()
+            a2a.cmd_peek(a2a.argparse.Namespace(project=self.project, limit=10, json=True))
+            output = sys.stdout.getvalue()
+            sys.stdout = io.StringIO()
+            a2a.cmd_peek(a2a.argparse.Namespace(project=self.project, limit=1, json=True))
+            limited = sys.stdout.getvalue()
+        finally:
+            sys.stdout = old_stdout
+        self.assertEqual(
+            [m["body"] for m in json.loads(output)],
+            ["peek-first", "peek-second"],
+        )
+        self.assertEqual(
+            [m["body"] for m in json.loads(limited)],
+            ["peek-second"],
+        )
+
     def test_cmd_thread_empty(self):
         """cmd_thread with unknown thread ID prints a notice."""
         import io, sys

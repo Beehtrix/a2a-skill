@@ -295,7 +295,7 @@ class A2AClient:
             conn.commit()
             rows = conn.execute(
                 "SELECT id, sender, recipient, body, thread_id, priority, requires_ack, created_at "
-                "FROM messages ORDER BY created_at DESC, id DESC LIMIT ?",
+                "FROM messages ORDER BY id DESC LIMIT ?",
                 (limit,),
             ).fetchall()
             return [dict(r) for r in reversed(rows)]

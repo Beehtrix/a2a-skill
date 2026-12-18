@@ -495,6 +495,24 @@ class TestA2ARestServer(unittest.TestCase):
         status, _ = self._get("/messages?limit=0")
         self.assertEqual(status, 400)
 
+    def test_peek_orders_by_id_not_timestamp(self):
+        """GET /messages returns recent messages oldest first by insertion id."""
+        conn = make_connection(self.db_path)
+        conn.execute(
+            "INSERT INTO messages(sender, recipient, body, created_at) VALUES (?,?,?,?)",
+            ("alice", "bob", "server-peek-first", 200.0),
+        )
+        conn.execute(
+            "INSERT INTO messages(sender, recipient, body, created_at) VALUES (?,?,?,?)",
+            ("alice", "bob", "server-peek-second", 100.0),
+        )
+        conn.commit()
+        conn.close()
+        _, body = self._get("/messages?limit=10")
+        wanted = {"server-peek-first", "server-peek-second"}
+        bodies = [m["body"] for m in body["messages"] if m["body"] in wanted]
+        self.assertEqual(bodies, ["server-peek-first", "server-peek-second"])
+
     def test_stats_all_fields_present(self):
         """GET /stats returns all five required fields."""
         _, body = self._get("/stats")

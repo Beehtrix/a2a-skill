@@ -222,7 +222,7 @@ class A2AClient {
     const db = this._connect();
     this._cleanupExpired(db);
     const rows = db.prepare(
-      'SELECT id, sender, recipient, body, thread_id, priority, requires_ack, created_at FROM messages ORDER BY created_at DESC, id DESC LIMIT ?'
+      'SELECT id, sender, recipient, body, thread_id, priority, requires_ack, created_at FROM messages ORDER BY id DESC LIMIT ?'
     ).all(limit);
     db.close();
     return rows.reverse();

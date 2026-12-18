@@ -197,7 +197,8 @@ Project resolution:
 
 Message ordering:
   recv delivers unread messages by priority (1=URGENT first), then insertion id (FIFO)
-  thread lists messages by insertion id (oldest first)`)
+  thread lists messages by insertion id (oldest first)
+  peek returns recent messages oldest first, ordered by insertion id`)
 }
 
 func resolveProject() string {
